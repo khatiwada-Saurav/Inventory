@@ -1,0 +1,39 @@
+# Laravel
+src/.env
+src/.env.backup
+src/.env.production
+src/storage/logs/*
+src/storage/framework/cache/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+src/bootstrap/cache/*
+src/vendor/
+src/node_modules/
+src/public/storage
+src/public/hot
+
+# Uploaded files (product images etc.)
+src/storage/app/public/
+
+# Composer
+src/composer.phar
+
+# Docker
+docker/mysql/data/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Claude Code
+.claude/settings.local.json

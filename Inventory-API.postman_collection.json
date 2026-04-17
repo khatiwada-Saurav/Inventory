@@ -1,0 +1,730 @@
+{
+  "info": {
+    "name": "Inventory System API",
+    "_postman_id": "inventory-system-v1",
+    "description": "Complete API collection for the Inventory Management System built with Laravel 12 + Sanctum.\n\n**Setup:**\n1. Import this collection\n2. Import the `Inventory-API.postman_environment.json` environment file\n3. Select the `Inventory Local` environment\n4. Run **Auth > Login** first — the token is saved automatically\n5. All other requests use the saved token automatically",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "    pm.collectionVariables.set('user_id', json.user.id);",
+                  "    console.log('✅ Token saved:', json.token);",
+                  "}",
+                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
+                  "pm.test('Token returned', () => pm.expect(pm.response.json().token).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@inventory.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Login with admin credentials. Token is saved automatically to {{token}} variable."
+          }
+        },
+        {
+          "name": "Get Current User (me)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/me", "host": ["{{base_url}}"], "path": ["me"] },
+            "description": "Returns the currently logged-in user's info."
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"password123\",\n  \"new_password\": \"newpassword123\",\n  \"new_password_confirmation\": \"newpassword123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/change-password", "host": ["{{base_url}}"], "path": ["change-password"] },
+            "description": "Changes the admin password. All existing tokens are revoked — you must login again."
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('token', '');",
+                  "pm.test('Logout successful', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{base_url}}/logout", "host": ["{{base_url}}"], "path": ["logout"] },
+            "description": "Invalidates the current token. Run Login again to get a new one."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/dashboard", "host": ["{{base_url}}"], "path": ["dashboard"] },
+            "description": "Returns: total products, low stock count, today's revenue, monthly revenue, recent 10 sales."
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚙️ Settings",
+      "item": [
+        {
+          "name": "Get Settings",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/settings", "host": ["{{base_url}}"], "path": ["settings"] }
+          }
+        },
+        {
+          "name": "Update Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shop_name\": \"My Electronics Store\",\n  \"shop_address\": \"New Road, Kathmandu, Nepal\",\n  \"shop_phone\": \"01-4567890\",\n  \"shop_email\": \"shop@example.com\",\n  \"default_vat_rate\": 13,\n  \"currency_symbol\": \"Rs.\",\n  \"invoice_prefix\": \"INV\",\n  \"purchase_prefix\": \"PO\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/settings", "host": ["{{base_url}}"], "path": ["settings"] },
+            "description": "Update shop info. This appears on PDF invoices."
+          }
+        },
+        {
+          "name": "Upload Shop Logo",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "logo", "type": "file", "src": "", "description": "Select a PNG/JPG image" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/settings/logo", "host": ["{{base_url}}"], "path": ["settings", "logo"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📁 Categories",
+      "item": [
+        {
+          "name": "List All Categories",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/categories", "host": ["{{base_url}}"], "path": ["categories"] },
+            "description": "Returns all categories with product count."
+          }
+        },
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('category_id', pm.response.json().id);",
+                  "    console.log('Category ID saved:', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Electronics\",\n  \"description\": \"Electronic gadgets and appliances\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/categories", "host": ["{{base_url}}"], "path": ["categories"] }
+          }
+        },
+        {
+          "name": "Get Category",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/categories/{{category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{category_id}}"] }
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Electronics & Gadgets\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/categories/{{category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{category_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/categories/{{category_id}}", "host": ["{{base_url}}"], "path": ["categories", "{{category_id}}"] },
+            "description": "Products in this category will have category_id set to null (not deleted)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏭 Suppliers",
+      "item": [
+        {
+          "name": "List All Suppliers",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/suppliers", "host": ["{{base_url}}"], "path": ["suppliers"] }
+          }
+        },
+        {
+          "name": "Create Supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('supplier_id', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ABC Electronics Wholesaler\",\n  \"contact_number\": \"9801234567\",\n  \"address\": \"Kalimati, Kathmandu\",\n  \"email\": \"abc@wholesaler.com\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/suppliers", "host": ["{{base_url}}"], "path": ["suppliers"] }
+          }
+        },
+        {
+          "name": "Get Supplier",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/suppliers/{{supplier_id}}", "host": ["{{base_url}}"], "path": ["suppliers", "{{supplier_id}}"] },
+            "description": "Returns supplier with linked products."
+          }
+        },
+        {
+          "name": "Update Supplier",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ABC Electronics Wholesaler\",\n  \"contact_number\": \"9807654321\",\n  \"address\": \"Kalimati, Kathmandu\",\n  \"email\": \"newemail@wholesaler.com\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/suppliers/{{supplier_id}}", "host": ["{{base_url}}"], "path": ["suppliers", "{{supplier_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Supplier",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/suppliers/{{supplier_id}}", "host": ["{{base_url}}"], "path": ["suppliers", "{{supplier_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Products",
+      "item": [
+        {
+          "name": "List All Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": ["{{base_url}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "search", "value": "", "disabled": true, "description": "Search by name, SKU, or barcode" },
+                { "key": "category_id", "value": "1", "disabled": true, "description": "Filter by category" },
+                { "key": "low_stock", "value": "1", "disabled": true, "description": "Only show low-stock products" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('product_id', pm.response.json().id);",
+                  "    console.log('Product ID saved:', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Samsung TV 32 inch\",\n  \"category_id\": {{category_id}},\n  \"sku\": \"SAM-TV-32\",\n  \"barcode\": \"8801234567890\",\n  \"cost_price\": 25000,\n  \"selling_price\": 32000,\n  \"stock_quantity\": 10,\n  \"min_stock_alert\": 3,\n  \"description\": \"32 inch LED TV\",\n  \"supplier_ids\": [{{supplier_id}}]\n}"
+            },
+            "url": { "raw": "{{base_url}}/products", "host": ["{{base_url}}"], "path": ["products"] },
+            "description": "supplier_ids links the product to suppliers. Use [] for none."
+          }
+        },
+        {
+          "name": "Get Product",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/products/{{product_id}}", "host": ["{{base_url}}"], "path": ["products", "{{product_id}}"] }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Samsung TV 32 inch\",\n  \"category_id\": {{category_id}},\n  \"sku\": \"SAM-TV-32\",\n  \"barcode\": \"8801234567890\",\n  \"cost_price\": 24000,\n  \"selling_price\": 31000,\n  \"stock_quantity\": 10,\n  \"min_stock_alert\": 3,\n  \"description\": \"Updated description\",\n  \"supplier_ids\": [{{supplier_id}}]\n}"
+            },
+            "url": { "raw": "{{base_url}}/products/{{product_id}}", "host": ["{{base_url}}"], "path": ["products", "{{product_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/products/{{product_id}}", "host": ["{{base_url}}"], "path": ["products", "{{product_id}}"] }
+          }
+        },
+        {
+          "name": "Upload Product Image",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "image", "type": "file", "src": "", "description": "Select a PNG/JPG image (max 2MB)" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/products/{{product_id}}/image", "host": ["{{base_url}}"], "path": ["products", "{{product_id}}", "image"] }
+          }
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/products?search=samsung",
+              "host": ["{{base_url}}"],
+              "path": ["products"],
+              "query": [{ "key": "search", "value": "samsung" }]
+            }
+          }
+        },
+        {
+          "name": "Low Stock Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/products?low_stock=1",
+              "host": ["{{base_url}}"],
+              "path": ["products"],
+              "query": [{ "key": "low_stock", "value": "1" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛒 Purchases (Stock In)",
+      "item": [
+        {
+          "name": "List All Purchases",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/purchases",
+              "host": ["{{base_url}}"],
+              "path": ["purchases"],
+              "query": [
+                { "key": "from", "value": "2026-01-01", "disabled": true },
+                { "key": "to", "value": "2026-12-31", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Purchase (Stock In)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('purchase_id', pm.response.json().id);",
+                  "    console.log('✅ Stock increased automatically!');",
+                  "    console.log('Purchase ID saved:', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"purchase_date\": \"2026-02-24\",\n  \"notes\": \"Monthly restock\",\n  \"items\": [\n    {\n      \"product_id\": {{product_id}},\n      \"quantity\": 20,\n      \"unit_price\": 24000\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/purchases", "host": ["{{base_url}}"], "path": ["purchases"] },
+            "description": "Creates a purchase and automatically increases stock_quantity for each product. Uses DB transaction — if anything fails, no changes are saved."
+          }
+        },
+        {
+          "name": "Get Purchase",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/purchases/{{purchase_id}}", "host": ["{{base_url}}"], "path": ["purchases", "{{purchase_id}}"] }
+          }
+        },
+        {
+          "name": "Update Purchase (notes/date only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"purchase_date\": \"2026-02-24\",\n  \"notes\": \"Updated notes\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/purchases/{{purchase_id}}", "host": ["{{base_url}}"], "path": ["purchases", "{{purchase_id}}"] },
+            "description": "Only notes and date can be updated. Items cannot be changed to preserve stock accuracy."
+          }
+        },
+        {
+          "name": "Delete Purchase (reverses stock)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/purchases/{{purchase_id}}", "host": ["{{base_url}}"], "path": ["purchases", "{{purchase_id}}"] },
+            "description": "Deletes the purchase AND reverses the stock changes (decrements stock_quantity back)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🧾 Sales / Billing",
+      "item": [
+        {
+          "name": "List All Sales",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/sales",
+              "host": ["{{base_url}}"],
+              "path": ["sales"],
+              "query": [
+                { "key": "from", "value": "2026-01-01", "disabled": true },
+                { "key": "to", "value": "2026-12-31", "disabled": true },
+                { "key": "payment_method", "value": "cash", "disabled": true, "description": "cash or online" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Sale (with VAT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const sale = pm.response.json();",
+                  "    pm.collectionVariables.set('sale_id', sale.id);",
+                  "    console.log('✅ Stock reduced automatically!');",
+                  "    console.log('Invoice:', sale.invoice_number);",
+                  "    console.log('Total:', sale.total_amount);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sale_date\": \"2026-02-24\",\n  \"customer_name\": \"Ram Sharma\",\n  \"payment_method\": \"cash\",\n  \"discount_amount\": 500,\n  \"apply_vat\": true,\n  \"notes\": \"Regular customer\",\n  \"items\": [\n    {\n      \"product_id\": {{product_id}},\n      \"quantity\": 1,\n      \"unit_price\": 32000\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/sales", "host": ["{{base_url}}"], "path": ["sales"] },
+            "description": "Creates a sale, checks stock availability, reduces stock_quantity, and generates an invoice number automatically."
+          }
+        },
+        {
+          "name": "Create Sale (cash, no VAT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('sale_id', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sale_date\": \"2026-02-24\",\n  \"customer_name\": \"Walk-in Customer\",\n  \"payment_method\": \"cash\",\n  \"discount_amount\": 0,\n  \"apply_vat\": false,\n  \"items\": [\n    {\n      \"product_id\": {{product_id}},\n      \"quantity\": 2,\n      \"unit_price\": 32000\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/sales", "host": ["{{base_url}}"], "path": ["sales"] }
+          }
+        },
+        {
+          "name": "Get Sale",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/sales/{{sale_id}}", "host": ["{{base_url}}"], "path": ["sales", "{{sale_id}}"] }
+          }
+        },
+        {
+          "name": "Update Sale (customer/notes only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Sita Devi\",\n  \"payment_method\": \"online\",\n  \"notes\": \"Paid via eSewa\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/sales/{{sale_id}}", "host": ["{{base_url}}"], "path": ["sales", "{{sale_id}}"] }
+          }
+        },
+        {
+          "name": "Cancel Sale (restores stock)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/sales/{{sale_id}}", "host": ["{{base_url}}"], "path": ["sales", "{{sale_id}}"] },
+            "description": "Cancels the sale AND restores all product stock quantities."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🖨️ Invoice",
+      "item": [
+        {
+          "name": "View Invoice (JSON)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/sales/{{sale_id}}/invoice", "host": ["{{base_url}}"], "path": ["sales", "{{sale_id}}", "invoice"] },
+            "description": "Returns invoice data as JSON. Use this to render a custom print view in your frontend."
+          }
+        },
+        {
+          "name": "Download Invoice PDF",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/sales/{{sale_id}}/invoice/download", "host": ["{{base_url}}"], "path": ["sales", "{{sale_id}}", "invoice", "download"] },
+            "description": "Downloads a PDF invoice. In Postman, click 'Send and Download' to save the file."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📈 Reports",
+      "item": [
+        {
+          "name": "Daily Report (today)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/daily",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "daily"],
+              "query": [
+                { "key": "date", "value": "2026-02-24", "disabled": true, "description": "Defaults to today if not set" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monthly Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/monthly?year=2026&month=2",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "monthly"],
+              "query": [
+                { "key": "year", "value": "2026" },
+                { "key": "month", "value": "2" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Product Sales Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/products?from=2026-01-01&to=2026-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "products"],
+              "query": [
+                { "key": "from", "value": "2026-01-01" },
+                { "key": "to", "value": "2026-12-31" }
+              ]
+            },
+            "description": "Shows which products sold the most and total revenue per product."
+          }
+        },
+        {
+          "name": "Low Stock Report",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/reports/low-stock", "host": ["{{base_url}}"], "path": ["reports", "low-stock"] },
+            "description": "Returns all products at or below their minimum stock alert level."
+          }
+        },
+        {
+          "name": "Profit Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/profit?from=2026-01-01&to=2026-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "profit"],
+              "query": [
+                { "key": "from", "value": "2026-01-01" },
+                { "key": "to", "value": "2026-12-31" }
+              ]
+            },
+            "description": "Calculates profit: selling_price - cost_price per item sold."
+          }
+        }
+      ]
+    },
+    {
+      "name": "❌ Error Cases (learning)",
+      "item": [
+        {
+          "name": "Login with wrong password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@inventory.com\",\n  \"password\": \"wrongpassword\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Returns 422 with validation error message."
+          }
+        },
+        {
+          "name": "Access without token (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/dashboard", "host": ["{{base_url}}"], "path": ["dashboard"] },
+            "description": "Returns 401 Unauthorized when no token is provided."
+          }
+        },
+        {
+          "name": "Create product with missing fields (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/products", "host": ["{{base_url}}"], "path": ["products"] },
+            "description": "Returns 422 Unprocessable Entity with field-level validation errors."
+          }
+        },
+        {
+          "name": "Sale with insufficient stock (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sale_date\": \"2026-02-24\",\n  \"payment_method\": \"cash\",\n  \"items\": [\n    {\n      \"product_id\": {{product_id}},\n      \"quantity\": 99999,\n      \"unit_price\": 32000\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/sales", "host": ["{{base_url}}"], "path": ["sales"] },
+            "description": "Returns 422 with 'Insufficient stock' message. No stock is changed."
+          }
+        }
+      ]
+    }
+  ]
+}
