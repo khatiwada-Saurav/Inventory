@@ -54,10 +54,10 @@ services:
   storefront:
     build:
       context: /var/www/storefront
+      args:
+        NEXT_PUBLIC_API_URL: http://192.176.172.72/api
     container_name: inventory_storefront
     restart: unless-stopped
-    environment:
-      - NEXT_PUBLIC_API_URL=http://192.176.172.72/api
     networks:
       - inventory_network
 
