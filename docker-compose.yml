@@ -23,7 +23,7 @@ services:
     container_name: inventory_nginx
     restart: unless-stopped
     ports:
-      - "8000:80"              # Visit http://localhost:8000 in your browser
+      - "80:80"                # Visit http://localhost in your browser
     volumes:
       - ./src:/var/www                               # Same code as PHP container
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
@@ -50,7 +50,18 @@ services:
     networks:
       - inventory_network
 
-  # ─── 4. Mailpit (Local email catcher) ───────────────────────────────────
+  # ─── 4. Next.js Storefront ──────────────────────────────────────────────
+  storefront:
+    build:
+      context: /var/www/storefront
+    container_name: inventory_storefront
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=http://192.176.172.72/api
+    networks:
+      - inventory_network
+
+  # ─── 5. Mailpit (Local email catcher) ───────────────────────────────────
   # Captures all outgoing emails so you can inspect them without sending real mail.
   # Web UI: http://localhost:8025
   # SMTP:   port 1025 (used by Laravel inside Docker)
@@ -64,7 +75,7 @@ services:
     networks:
       - inventory_network
 
-  # ─── 5. phpMyAdmin (Database UI) ────────────────────────────────────────
+  # ─── 6. phpMyAdmin (Database UI) ────────────────────────────────────────
   phpmyadmin:
     image: phpmyadmin:latest
     container_name: inventory_phpmyadmin
